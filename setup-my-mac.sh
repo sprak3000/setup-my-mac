@@ -16,11 +16,19 @@ GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
   "CLI essentials: autojump, yt-dlp"
   "Developer tooling: jq, vfox, tbls, go-task, revive"
+  "Web browsers: Firefox Developer Edition, Chrome"
+  "Chat clients: Slack, Discord"
+  "JetBrains IDEs: WebStorm, PhpStorm, GoLand, DataGrip"
+  "MacVim: MacVim, .vimrc, .gvimrc"
 )
 GROUP_FUNCTIONS=(
   configureZsh
   installCliEssentials
   installDeveloperTooling
+  installWebBrowsers
+  installChatClients
+  installJetBrainsIdes
+  installMacVim
 )
 
 # Filled in by chooseGroups
@@ -511,6 +519,61 @@ EOF
 function installDeveloperTooling() {
   section "Developer tooling"
   brewBundle "Developer tooling" developerToolingBrewfile
+}
+
+function webBrowsersBrewfile() {
+  cat <<'EOF'
+cask "firefox@developer-edition"
+cask "google-chrome"
+EOF
+}
+
+function installWebBrowsers() {
+  section "Web browsers"
+  brewBundle "Web browsers" webBrowsersBrewfile
+}
+
+function chatClientsBrewfile() {
+  cat <<'EOF'
+cask "slack"
+cask "discord"
+EOF
+}
+
+function installChatClients() {
+  section "Chat clients"
+  brewBundle "Chat clients" chatClientsBrewfile
+}
+
+function jetBrainsIdesBrewfile() {
+  cat <<'EOF'
+cask "webstorm"
+cask "phpstorm"
+cask "goland"
+cask "datagrip"
+EOF
+}
+
+function installJetBrainsIdes() {
+  section "JetBrains IDEs"
+  brewBundle "JetBrains IDEs" jetBrainsIdesBrewfile
+}
+
+function macVimBrewfile() {
+  cat <<'EOF'
+cask "macvim-app"
+EOF
+}
+
+function installMacVim() {
+  section "MacVim"
+
+  if ! brewBundle "MacVim" macVimBrewfile; then
+    return 1
+  fi
+
+  placeConfig "vim/.vimrc" "$HOME/.vimrc"
+  placeConfig "vim/.gvimrc" "$HOME/.gvimrc"
 }
 
 ### >>> Installation steps <<< ###
