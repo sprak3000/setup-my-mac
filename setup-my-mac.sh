@@ -17,6 +17,11 @@ REMOVE_GUM=0
 
 # Groups to offer: each label goes with the function at the same position
 GROUP_LABELS=(
+  "Computer name: ComputerName, HostName, LocalHostName"
+  "Dock: remove default apps, icon size 46, no recent apps"
+  "Finder: hide disks, CDs and servers on the desktop"
+  "Date & time: 24-hour time, YYYY/M/D dates"
+  "Desktop & windows: hide widgets, no drag-to-tile"
   "Configure zsh: .zprofile, .zshrc"
   "Fonts: JetBrains Mono"
   "Setup Pictures directories: avatar, wallpaper, meeting-backgrounds"
@@ -37,6 +42,11 @@ GROUP_LABELS=(
   "Gaming: Rosetta, Steam, GOG Galaxy, Battle.net"
 )
 GROUP_FUNCTIONS=(
+  setComputerName
+  configureDock
+  configureFinder
+  configureDateAndTime
+  configureDesktopAndWindows
   configureZsh
   installFonts
   setUpPicturesDirectories
@@ -499,7 +509,122 @@ function placeConfig() {
   return 0
 }
 
+# Usage: setDefault domain key bool|int|string value
+function setDefault() {
+  local domain="$1"
+  local key="$2"
+  local type="$3"
+  local value="$4"
+  local expected="$value"
+  local actual
+
+  defaults write "$domain" "$key" "-$type" "$value"
+
+  if [[ "$type" == "bool" ]]; then
+    [[ "$value" == "true" ]] && expected="1" || expected="0"
+  fi
+
+  actual="$(defaults read "$domain" "$key" 2>/dev/null)"
+
+  if [[ "$actual" == "$expected" ]]; then
+    ok "Set $domain $key to $value"
+  else
+    warn "$domain $key did not stick (wanted $expected, got ${actual:-nothing}). Set it in System Settings."
+  fi
+}
+
 ### Groups ###
+
+function setComputerName() {
+  local name
+  local localName
+
+  section "Computer name"
+
+  ask "Computer name? (leave blank to skip)"
+  name="$ANSWER"
+
+  if [[ -z "$name" ]]; then
+    skip "Left the computer name as $(scutil --get ComputerName)"
+    return 0
+  fi
+
+  localName="${name// /-}"
+
+  sudo -v
+  sudo scutil --set ComputerName "$name"
+  sudo scutil --set HostName "$localName"
+  sudo scutil --set LocalHostName "$localName"
+
+  if [[ "$(scutil --get ComputerName)" != "$name" ]]; then
+    fail "Could not set the computer name to $name"
+    return 1
+  fi
+
+  ok "Set the computer name to $name ($localName.local)"
+}
+
+function configureDock() {
+  local removeDockutil=0
+
+  section "Dock"
+
+  if ! command -v dockutil >/dev/null; then
+    if ! runStep "Installing dockutil" "Installed dockutil" brew install dockutil; then
+      return 1
+    fi
+
+    removeDockutil=1
+  fi
+
+  for app in Messages Mail Maps FaceTime Phone Contacts Reminders Notes TV Keynote Numbers Pages Games; do
+    if dockutil --find "$app" >/dev/null 2>&1; then
+      dockutil --remove "$app" --no-restart >/dev/null
+      ok "Removed $app from the Dock"
+    else
+      skip "$app was not in the Dock"
+    fi
+  done
+
+  if [[ $removeDockutil -eq 1 ]]; then
+    runStep "Removing dockutil" "Removed dockutil" brew uninstall dockutil
+  fi
+
+  setDefault com.apple.dock tilesize int 46
+  setDefault com.apple.dock show-recents bool false
+  killall Dock
+}
+
+function configureFinder() {
+  section "Finder"
+  setDefault com.apple.finder ShowHardDrivesOnDesktop bool false
+  setDefault com.apple.finder ShowExternalHardDrivesOnDesktop bool false
+  setDefault com.apple.finder ShowRemovableMediaOnDesktop bool false
+  setDefault com.apple.finder ShowMountedServersOnDesktop bool false
+  killall Finder
+}
+
+function configureDateAndTime() {
+  section "Date & time"
+  setDefault NSGlobalDomain AppleICUForce24HourTime bool true
+
+  defaults write NSGlobalDomain AppleICUDateFormatStrings -dict 1 "y/M/d"
+
+  if defaults read NSGlobalDomain AppleICUDateFormatStrings 2>/dev/null | grep -q 'y/M/d'; then
+    ok "Set the date format to YYYY/M/D"
+  else
+    warn "The date format did not stick. Set it in System Settings › General › Language & Region."
+  fi
+
+  killall ControlCenter
+}
+
+function configureDesktopAndWindows() {
+  section "Desktop & windows"
+  setDefault com.apple.WindowManager StandardHideWidgets bool true
+  setDefault com.apple.WindowManager EnableTilingByEdgeDrag bool false
+  setDefault com.apple.WindowManager EnableTopTilingByEdgeDrag bool false
+}
 
 function configureZsh() {
   section "Configure zsh"

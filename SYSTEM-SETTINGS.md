@@ -5,22 +5,9 @@
 
 ## General
 
-### About
-
-- Give the machine a unique name.
-
 ### AutoFill & Passwords
 
 - Turn everything off.
-
-### Date & Time
-
-- **Enable:**
-  - 24-hour time.
-
-### Language & Region
-
-- **Date Format:** `YYYY/M/D`
 
 ## Menu Bar
 
@@ -33,25 +20,6 @@
   - Display
   - Sound
   - Now Playing
-
-## Desktop & Dock
-
-### Dock
-
-- Resize to whatever looks compact but still accessible.
-- **Disable:**
-  - `Show suggested and recent apps in Dock`.
-
-### Widgets
-
-- **Disable:**
-  - `Show Widgets On Desktop`.
- 
-### Windows
-
-- **Disable:**
-  - `Drag windows to left or right edge of screen to tile`
-  - `Drag windows to menu bar to fill screen`
 
 ## Spotlight
 

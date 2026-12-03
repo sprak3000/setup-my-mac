@@ -461,6 +461,30 @@ function placeConfig() {
   return 0
 }
 
+# Usage: setDefault domain key bool|int|string value
+function setDefault() {
+  local domain="$1"
+  local key="$2"
+  local type="$3"
+  local value="$4"
+  local expected="$value"
+  local actual
+
+  defaults write "$domain" "$key" "-$type" "$value"
+
+  if [[ "$type" == "bool" ]]; then
+    [[ "$value" == "true" ]] && expected="1" || expected="0"
+  fi
+
+  actual="$(defaults read "$domain" "$key" 2>/dev/null)"
+
+  if [[ "$actual" == "$expected" ]]; then
+    ok "Set $domain $key to $value"
+  else
+    warn "$domain $key did not stick (wanted $expected, got ${actual:-nothing}). Set it in System Settings."
+  fi
+}
+
 ### Groups ###
 
 ### >>> Installation steps <<< ###
