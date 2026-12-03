@@ -35,6 +35,10 @@ for arg in "$@"; do
     --plain)
       UI_MODE="plain"
       ;;
+    *)
+      echo "Unknown option: $arg. Use --ui or --plain."
+      exit 1
+      ;;
   esac
 done
 
@@ -54,7 +58,7 @@ LOG_FILE="$HOME/Library/Logs/setup-my-mac/$(date +%Y-%m-%d-%H%M%S).log"
 mkdir -p "$(dirname "$LOG_FILE")"
 
 function log() {
-  echo "$1" >>"$LOG_FILE"
+  printf '%s\n' "$1" >>"$LOG_FILE"
 }
 
 # Usage: banner "Line 1" "Line 2" ...
@@ -155,9 +159,8 @@ function spin() {
 }
 
 function onInterrupt() {
-  if [[ -n "$STEP_PID" ]]; then
-    kill "$STEP_PID" 2>/dev/null
-  fi
+  trap '' TERM
+  kill -TERM 0
 
   printf '\n'
   fail "Stopped by Ctrl-C (see $LOG_FILE)"
@@ -244,10 +247,18 @@ function installHomebrew() {
     return 0
   fi
 
+  local installer
+
   sudo -v
 
+  installer="$(mktemp -d)/install.sh"
+
+  if ! downloadFile "$installer" "https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh" "Homebrew installer"; then
+    return 1
+  fi
+
   if ! runStep "Installing Homebrew" "Installed Homebrew" \
-    env NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; then
+    env NONINTERACTIVE=1 /bin/bash "$installer"; then
     return 1
   fi
 
@@ -296,7 +307,8 @@ function downloadFile() {
   fi
 
   if ! runStep "Downloading the ${description}" "Downloaded the ${description}" \
-    curl --fail --silent --show-error --location --create-dirs --output "${output}" "${url}"; then
+    curl --fail --silent --show-error --location --retry 3 --create-dirs --output "${output}" "${url}"; then
+    rm -f "${output}"
     return 1
   fi
 
@@ -342,7 +354,16 @@ function confirm() {
       gumDefault="--default=true"
     fi
 
-    if gum confirm "$gumDefault" "$question"; then
+    local status
+
+    gum confirm "$gumDefault" "$question"
+    status=$?
+
+    if [[ $status -eq 130 ]]; then
+      onInterrupt
+    fi
+
+    if [[ $status -eq 0 ]]; then
       log "  ? $question yes"
       return 0
     fi
@@ -386,6 +407,10 @@ function chooseGroups() {
 
   if [[ "$UI_MODE" == "ui" ]]; then
     picked="$(printf '%s\n' "${GROUP_LABELS[@]}" | gum choose --no-limit --header "Pick the groups to install")"
+
+    if [[ $? -eq 130 ]]; then
+      onInterrupt
+    fi
   fi
 
   for i in "${!GROUP_LABELS[@]}"; do
@@ -509,7 +534,12 @@ if ! isInstalled "brew"; then
   fi
 fi
 
-installHomebrew
+if ! installHomebrew; then
+  fail "Homebrew could not be installed. Setup aborted."
+  exit 1
+fi
+
+runStep "Turning off Homebrew analytics" "Turned off Homebrew analytics" brew analytics off
 
 if [[ -z "$UI_MODE" ]]; then
   note "UI mode provides menus and nicer prompts."
