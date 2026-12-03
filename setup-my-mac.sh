@@ -14,9 +14,10 @@ REMOVE_GUM=0
 # Groups to offer: each label goes with the function at the same position
 GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
-  "CLI essentials: autojump, yt-dlp"
-  "Developer tooling: jq, vfox, tbls, go-task, revive"
   "Fonts: JetBrains Mono"
+  "CLI essentials: autojump, yt-dlp"
+  "Developer tooling: git, gh, jq, vfox, tbls, go-task, revive"
+  "GitHub setup: ~/github.com, git config, email, SSH key"
   "Web browsers: Firefox Developer Edition, Chrome"
   "Chat clients: Slack, Discord"
   "JetBrains IDEs: WebStorm, PhpStorm, GoLand, DataGrip"
@@ -26,9 +27,10 @@ GROUP_LABELS=(
 )
 GROUP_FUNCTIONS=(
   configureZsh
+  installFonts
   installCliEssentials
   installDeveloperTooling
-  installFonts
+  setUpGitHub
   installWebBrowsers
   installChatClients
   installJetBrainsIdes
@@ -404,6 +406,27 @@ function confirm() {
   return 1
 }
 
+# Usage: ask "Question?"  (the answer is put in ANSWER)
+function ask() {
+  local question="$1"
+  local status
+
+  ANSWER=""
+
+  if [[ "$UI_MODE" == "ui" ]]; then
+    ANSWER="$(gum input --header "$question")"
+    status=$?
+
+    if [[ $status -eq 130 ]]; then
+      onInterrupt
+    fi
+  else
+    read -r -p "  ? $question " ANSWER
+  fi
+
+  log "  ? $question $ANSWER"
+}
+
 function removeGum() {
   if [[ "$REMOVE_GUM" -eq 1 ]]; then
     UI_MODE="plain"
@@ -500,6 +523,17 @@ function configureZsh() {
   placeConfig "zsh/.zshrc" "$HOME/.zshrc"
 }
 
+function fontsBrewfile() {
+  cat <<'EOF'
+cask "font-jetbrains-mono"
+EOF
+}
+
+function installFonts() {
+  section "Fonts"
+  brewBundle "Fonts" fontsBrewfile
+}
+
 function cliEssentialsBrewfile() {
   cat <<'EOF'
 brew "autojump"
@@ -514,6 +548,8 @@ function installCliEssentials() {
 
 function developerToolingBrewfile() {
   cat <<'EOF'
+brew "git"
+brew "gh"
 brew "jq"
 brew "vfox"
 brew "tbls"
@@ -527,15 +563,136 @@ function installDeveloperTooling() {
   brewBundle "Developer tooling" developerToolingBrewfile
 }
 
-function fontsBrewfile() {
-  cat <<'EOF'
-cask "font-jetbrains-mono"
-EOF
+function keyHasPassphrase() {
+  ! ssh-keygen -y -P "" -f "$1" >/dev/null 2>&1
 }
 
-function installFonts() {
-  section "Fonts"
-  brewBundle "Fonts" fontsBrewfile
+function createGitHubKey() {
+  local key="$1"
+  local email="$2"
+
+  if [[ -f "$key" ]]; then
+    skip "The $key key already exists"
+
+    if ! keyHasPassphrase "$key"; then
+      fail "The $key key has no passphrase. Add one with: ssh-keygen -p -f $key"
+      return 1
+    fi
+
+    return 0
+  fi
+
+  while true; do
+    step "Creating the $key key"
+    ssh-keygen -t ed25519 -f "$key" -C "$email"
+
+    if keyHasPassphrase "$key"; then
+      ok "Created the $key key"
+      return 0
+    fi
+
+    warn "The key needs a passphrase. Creating it again."
+    rm -f "$key" "$key.pub"
+  done
+}
+
+function setUpGitHubSsh() {
+  local email="$1"
+  local sshConfig="$HOME/.ssh/config"
+  local keyName
+  local key
+  local output
+
+  if ! isInstalled "gh"; then
+    fail "The SSH steps need gh. Pick Developer tooling too."
+    return 1
+  fi
+
+  if ! createDirectory "$HOME/.ssh"; then
+    return 1
+  fi
+
+  if ! runStep "Making $HOME/.ssh private" "Made $HOME/.ssh private" chmod 700 "$HOME/.ssh"; then
+    return 1
+  fi
+
+  if ! placeConfig "ssh/config" "$sshConfig"; then
+    return 1
+  fi
+
+  ask "Name for the GitHub SSH key (id_<name>_ed25519)? [github]"
+  keyName="${ANSWER:-github}"
+  key="$HOME/.ssh/id_${keyName}_ed25519"
+
+  cat >>"$sshConfig" <<EOT
+
+Host github.com
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_${keyName}_ed25519
+EOT
+  ok "Added the github.com block to $sshConfig"
+
+  if ! createGitHubKey "$key" "$email"; then
+    return 1
+  fi
+
+  step "Saving the key's passphrase to Keychain"
+  if ! ssh-add --apple-use-keychain "$key"; then
+    fail "Could not save the key's passphrase to Keychain"
+    return 1
+  fi
+  ok "Saved the key's passphrase to Keychain"
+
+  if gh auth status --hostname github.com >/dev/null 2>&1; then
+    skip "gh is already signed in to GitHub"
+  else
+    step "Signing in to GitHub with gh"
+    if ! gh auth login --hostname github.com --git-protocol ssh --web --skip-ssh-key --scopes admin:public_key; then
+      fail "Could not sign in to GitHub with gh"
+      return 1
+    fi
+    ok "Signed in to GitHub with gh"
+  fi
+
+  if ! runStep "Uploading the key to GitHub" "Uploaded the key to GitHub" \
+    gh ssh-key add "$key.pub" --title "$(scutil --get ComputerName)"; then
+    return 1
+  fi
+
+  output="$(ssh -T -o StrictHostKeyChecking=accept-new git@github.com 2>&1)"
+  log "$output"
+
+  if [[ "$output" != *"successfully authenticated"* ]]; then
+    fail "Could not connect to GitHub over SSH (see $LOG_FILE)"
+    return 1
+  fi
+
+  ok "Connected to GitHub over SSH"
+}
+
+function setUpGitHub() {
+  local gitConfig="$HOME/.config/git/config"
+  local email
+
+  section "GitHub setup"
+  createDirectory "$HOME/github.com"
+
+  if ! placeConfig "git/config" "$gitConfig"; then
+    return 1
+  fi
+
+  ask "Email for git commits?"
+  email="$ANSWER"
+
+  if [[ -z "$email" ]]; then
+    warn "No git email set. Set it later with: git config --global user.email you@example.com"
+  elif ! runStep "Setting the git email" "Set the git email to $email" \
+    git config --file "$gitConfig" user.email "$email"; then
+    return 1
+  fi
+
+  setUpGitHubSsh "$email"
 }
 
 function webBrowsersBrewfile() {
