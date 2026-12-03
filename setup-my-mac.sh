@@ -5,10 +5,14 @@ DOTFILES_URL="https://raw.githubusercontent.com/sprak3000/dotfiles/app-layout"
 # Collected during the run for the final summary
 FAILURES=()
 WARNINGS=()
+# Files or apps to open once the summary has printed
+OPEN_AFTER_SUMMARY=()
 REPLACED=()
 
-# Interface mode: "ui" (gum) or "plain"; asked during pre-flight unless a flag sets it
-UI_MODE=""
+# Mode asked for by a flag or during pre-flight: "ui" (gum) or "plain"
+REQUESTED_MODE=""
+# Mode in use; switches to "ui" only once gum is installed
+UI_MODE="plain"
 REMOVE_GUM=0
 
 # Groups to offer: each label goes with the function at the same position
@@ -60,10 +64,10 @@ SELECTED_FUNCTIONS=()
 for arg in "$@"; do
   case "$arg" in
     --ui)
-      UI_MODE="ui"
+      REQUESTED_MODE="ui"
       ;;
     --plain)
-      UI_MODE="plain"
+      REQUESTED_MODE="plain"
       ;;
     *)
       echo "Unknown option: $arg. Use --ui or --plain."
@@ -313,6 +317,12 @@ function brewBundle() {
 
   brewfile="$(mktemp)"
   "$brewfileFunction" >"$brewfile"
+
+  if brew bundle check --file="$brewfile" >>"$LOG_FILE" 2>&1; then
+    skip "Everything in the $name group is already installed"
+    rm -f "$brewfile"
+    return 0
+  fi
 
   if ! runStep "Installing items for the $name group" "Installed items for the $name group" \
     brew bundle --file="$brewfile"; then
@@ -912,6 +922,7 @@ function setUpGitHub() {
 
 function phpBrewfile() {
   cat <<'EOF'
+tap "shivammathur/php", trusted: true
 brew "shivammathur/php/php"
 EOF
 }
@@ -941,6 +952,8 @@ EOF
 }
 
 function installGaming() {
+  local installers
+
   section "Gaming"
   sudo -v
 
@@ -948,7 +961,22 @@ function installGaming() {
     return 1
   fi
 
-  brewBundle "Gaming" gamingBrewfile
+  if ! brewBundle "Gaming" gamingBrewfile; then
+    return 1
+  fi
+
+  if [[ -d "/Applications/Battle.net.app" ]]; then
+    skip "Battle.net already installed"
+    return 0
+  fi
+
+  installers=("$(brew --caskroom)"/battle-net/*/Battle.net-Setup.app)
+
+  if confirm "Open the Battle.net installer after the summary?" yes; then
+    OPEN_AFTER_SUMMARY+=("${installers[0]}")
+  else
+    warn "Battle.net isn't installed yet. Run its installer: open \"${installers[0]}\""
+  fi
 }
 
 ### >>> Installation steps <<< ###
@@ -976,23 +1004,25 @@ fi
 
 runStep "Turning off Homebrew analytics" "Turned off Homebrew analytics" brew analytics off
 
-if [[ -z "$UI_MODE" ]]; then
+if [[ -z "$REQUESTED_MODE" ]]; then
   note "UI mode provides menus and nicer prompts."
   note "It installs gum for this run only and removes it when setup finishes."
 
   if confirm "Use UI mode?" yes; then
-    UI_MODE="ui"
+    REQUESTED_MODE="ui"
   else
-    UI_MODE="plain"
+    REQUESTED_MODE="plain"
   fi
 fi
 
-if [[ "$UI_MODE" == "ui" ]] && ! isInstalled "gum"; then
-  if runStep "Installing gum" "Installed gum" brew install gum; then
+if [[ "$REQUESTED_MODE" == "ui" ]]; then
+  if isInstalled "gum"; then
+    UI_MODE="ui"
+  elif runStep "Installing gum" "Installed gum" brew install gum; then
     REMOVE_GUM=1
+    UI_MODE="ui"
   else
     warn "Could not install gum. Continuing in plain mode."
-    UI_MODE="plain"
   fi
 fi
 
@@ -1027,6 +1057,10 @@ section "Wrapping up"
 removeGum
 
 printSummary
+
+for path in "${OPEN_AFTER_SUMMARY[@]}"; do
+  open "$path"
+done
 
 if [[ ${#FAILURES[@]} -gt 0 ]]; then
   exit 1

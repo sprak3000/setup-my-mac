@@ -12,12 +12,7 @@ This is a repeatable and semi-automated process to set up and customize a new Ma
 
 > [!NOTE]
 > - **Latest silicon used:** Apple M4 Max
-> - **Latest macOS version used:** `Tahoe 26.0.1`
-
-> [!WARNING]
-> Known issues:
->
-> - The Battle.net Homebrew cask drops a manual installer on the system. You need to examine the output to find the command to run.
+> - **Latest macOS version used:** `Tahoe 26.6.2`
 
 ## Steps
 

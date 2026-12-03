@@ -196,15 +196,16 @@ Once your changes are pushed, run setup on a new Mac with the README command, po
 
 ## Helpers
 
-|      Helper       | Usage                                           | What it does                                                           |
-|:-----------------:|-------------------------------------------------|------------------------------------------------------------------------|
-|     `section`     | `section "Name"`                                | Prints a group heading                                                 |
-|   `brewBundle`    | `brewBundle "Name" brewfileFunction`            | Installs the Brewfile, then verifies everything in it installed        |
-|   `placeConfig`   | `placeConfig "path/in/dotfiles" "destination"`  | Backs up any existing file, then downloads the file from your dotfiles |
-| `createDirectory` | `createDirectory "path"`                        | Creates a directory, skipping it if it already exists                  |
-|  `downloadFile`   | `downloadFile "output" "url" "description"`     | Downloads a file, skipping it if it already exists                     |
-|     `runStep`     | `runStep "Doing it" "Did it" command [args...]` | Runs a command with a spinner and logs its output                      |
-|       `ask`       | `ask "Question?"`                               | Asks for text and puts the answer in `ANSWER`                          |
-|     `confirm`     | `confirm "Question?" yes\|no`                   | Asks a yes/no question with the given default; returns 0 for yes       |
-|      `warn`       | `warn "Message"`                                | Prints a warning and repeats it in the summary                         |
-| `installRosetta`  | `installRosetta`                                | Installs Rosetta 2 if it isn't already installed                       |
+|        Helper        | Usage                                           | What it does                                                                                                   |
+|:--------------------:|-------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+|      `section`       | `section "Name"`                                | Prints a group heading                                                                                         |
+|     `brewBundle`     | `brewBundle "Name" brewfileFunction`            | Installs the Brewfile, then verifies everything in it installed. Skips both if everything is already installed |
+|    `placeConfig`     | `placeConfig "path/in/dotfiles" "destination"`  | Backs up any existing file, then downloads the file from your dotfiles                                         |
+|  `createDirectory`   | `createDirectory "path"`                        | Creates a directory, skipping it if it already exists                                                          |
+|    `downloadFile`    | `downloadFile "output" "url" "description"`     | Downloads a file, skipping it if it already exists                                                             |
+|      `runStep`       | `runStep "Doing it" "Did it" command [args...]` | Runs a command with a spinner and logs its output                                                              |
+|        `ask`         | `ask "Question?"`                               | Asks for text and puts the answer in `ANSWER`                                                                  |
+|      `confirm`       | `confirm "Question?" yes\|no`                   | Asks a yes/no question with the given default; returns 0 for yes                                               |
+|        `warn`        | `warn "Message"`                                | Prints a warning and repeats it in the summary                                                                 |
+|   `installRosetta`   | `installRosetta`                                | Installs Rosetta 2 if it isn't already installed                                                               |
+| `OPEN_AFTER_SUMMARY` | `OPEN_AFTER_SUMMARY+=("path")`                  | Opens the file or app after the summary prints                                                                 |
