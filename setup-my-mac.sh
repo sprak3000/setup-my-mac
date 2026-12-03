@@ -15,26 +15,32 @@ REMOVE_GUM=0
 GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
   "Fonts: JetBrains Mono"
+  "Menu bar essentials: Jumpcut, Caffeine, f.lux, xbar, Vorssaint"
   "CLI essentials: autojump, yt-dlp"
-  "Developer tooling: git, gh, jq, vfox, tbls, go-task, revive"
-  "GitHub setup: ~/github.com, git config, email, SSH key"
+  "Fish shell: fish (default shell), config.fish, oh-my-fish, gitstatus theme"
+  "iTerm2: iTerm2, settings"
   "Web browsers: Firefox Developer Edition, Chrome"
   "Chat clients: Slack, Discord"
   "JetBrains IDEs: WebStorm, PhpStorm, GoLand, DataGrip"
   "MacVim: MacVim, .vimrc, .gvimrc"
+  "Developer tooling: git, gh, jq, vfox, tbls, go-task, revive"
+  "GitHub setup: ~/github.com, git config, email, SSH key"
   "PHP: latest from shivammathur/php"
   "Docker: OrbStack"
 )
 GROUP_FUNCTIONS=(
   configureZsh
   installFonts
+  installMenuBarEssentials
   installCliEssentials
-  installDeveloperTooling
-  setUpGitHub
+  installFishShell
+  installIterm2
   installWebBrowsers
   installChatClients
   installJetBrainsIdes
   installMacVim
+  installDeveloperTooling
+  setUpGitHub
   installPhp
   installDocker
 )
@@ -534,6 +540,21 @@ function installFonts() {
   brewBundle "Fonts" fontsBrewfile
 }
 
+function menuBarEssentialsBrewfile() {
+  cat <<'EOF'
+cask "jumpcut"
+cask "caffeine"
+cask "flux-app"
+cask "xbar"
+cask "vorssaint"
+EOF
+}
+
+function installMenuBarEssentials() {
+  section "Menu bar essentials"
+  brewBundle "Menu bar essentials" menuBarEssentialsBrewfile
+}
+
 function cliEssentialsBrewfile() {
   cat <<'EOF'
 brew "autojump"
@@ -544,6 +565,159 @@ EOF
 function installCliEssentials() {
   section "CLI essentials"
   brewBundle "CLI essentials" cliEssentialsBrewfile
+}
+
+function fishShellBrewfile() {
+  cat <<'EOF'
+brew "fish"
+EOF
+}
+
+function installFishShell() {
+  local fishPath="/opt/homebrew/bin/fish"
+  local installer
+
+  section "Fish shell"
+
+  if ! brewBundle "Fish shell" fishShellBrewfile; then
+    return 1
+  fi
+
+  if grep -qxF "$fishPath" /etc/shells; then
+    skip "$fishPath is already in /etc/shells"
+  else
+    sudo -v
+
+    if ! runStep "Adding $fishPath to /etc/shells" "Added $fishPath to /etc/shells" \
+      sudo sh -c "printf '%s\n' '$fishPath' >> /etc/shells"; then
+      return 1
+    fi
+  fi
+
+  if [[ "$(dscl . -read "/Users/$USER" UserShell)" == "UserShell: $fishPath" ]]; then
+    skip "fish is already your default shell"
+  else
+    step "Making fish your default shell"
+
+    if ! chsh -s "$fishPath"; then
+      fail "Could not make fish your default shell"
+      return 1
+    fi
+
+    ok "Made fish your default shell"
+  fi
+
+  if ! placeConfig "fish/config.fish" "$HOME/.config/fish/config.fish"; then
+    return 1
+  fi
+
+  if [[ -d "$HOME/.local/share/omf" ]]; then
+    skip "oh-my-fish already installed"
+  else
+    installer="$(mktemp -d)/install"
+
+    if ! downloadFile "$installer" "https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install" "oh-my-fish installer"; then
+      return 1
+    fi
+
+    if ! runStep "Installing oh-my-fish" "Installed oh-my-fish" \
+      fish "$installer" --noninteractive; then
+      return 1
+    fi
+  fi
+
+  if [[ -d "$HOME/.local/share/omf/themes/gitstatus" ]]; then
+    skip "The gitstatus theme is already installed"
+  elif ! runStep "Installing the gitstatus theme" "Installed the gitstatus theme" \
+    fish --command "omf install gitstatus"; then
+    return 1
+  fi
+
+  runStep "Setting the gitstatus theme" "Set the gitstatus theme" \
+    fish --command "omf theme gitstatus"
+}
+
+function iterm2Brewfile() {
+  cat <<'EOF'
+cask "iterm2"
+EOF
+}
+
+function installIterm2() {
+  local settingsFolder="$HOME/.iterm2"
+
+  section "iTerm2"
+
+  if ! brewBundle "iTerm2" iterm2Brewfile; then
+    return 1
+  fi
+
+  if ! placeConfig "iterm2/com.googlecode.iterm2.plist" "$settingsFolder/com.googlecode.iterm2.plist"; then
+    return 1
+  fi
+
+  if ! runStep "Setting iTerm2's settings folder to $settingsFolder" "Set iTerm2's settings folder to $settingsFolder" \
+    defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$settingsFolder"; then
+    return 1
+  fi
+
+  runStep "Telling iTerm2 to load settings from that folder" "Told iTerm2 to load settings from that folder" \
+    defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
+}
+
+function webBrowsersBrewfile() {
+  cat <<'EOF'
+cask "firefox@developer-edition"
+cask "google-chrome"
+EOF
+}
+
+function installWebBrowsers() {
+  section "Web browsers"
+  brewBundle "Web browsers" webBrowsersBrewfile
+}
+
+function chatClientsBrewfile() {
+  cat <<'EOF'
+cask "slack"
+cask "discord"
+EOF
+}
+
+function installChatClients() {
+  section "Chat clients"
+  brewBundle "Chat clients" chatClientsBrewfile
+}
+
+function jetBrainsIdesBrewfile() {
+  cat <<'EOF'
+cask "webstorm"
+cask "phpstorm"
+cask "goland"
+cask "datagrip"
+EOF
+}
+
+function installJetBrainsIdes() {
+  section "JetBrains IDEs"
+  brewBundle "JetBrains IDEs" jetBrainsIdesBrewfile
+}
+
+function macVimBrewfile() {
+  cat <<'EOF'
+cask "macvim-app"
+EOF
+}
+
+function installMacVim() {
+  section "MacVim"
+
+  if ! brewBundle "MacVim" macVimBrewfile; then
+    return 1
+  fi
+
+  placeConfig "vim/.vimrc" "$HOME/.vimrc"
+  placeConfig "vim/.gvimrc" "$HOME/.gvimrc"
 }
 
 function developerToolingBrewfile() {
@@ -693,61 +867,6 @@ function setUpGitHub() {
   fi
 
   setUpGitHubSsh "$email"
-}
-
-function webBrowsersBrewfile() {
-  cat <<'EOF'
-cask "firefox@developer-edition"
-cask "google-chrome"
-EOF
-}
-
-function installWebBrowsers() {
-  section "Web browsers"
-  brewBundle "Web browsers" webBrowsersBrewfile
-}
-
-function chatClientsBrewfile() {
-  cat <<'EOF'
-cask "slack"
-cask "discord"
-EOF
-}
-
-function installChatClients() {
-  section "Chat clients"
-  brewBundle "Chat clients" chatClientsBrewfile
-}
-
-function jetBrainsIdesBrewfile() {
-  cat <<'EOF'
-cask "webstorm"
-cask "phpstorm"
-cask "goland"
-cask "datagrip"
-EOF
-}
-
-function installJetBrainsIdes() {
-  section "JetBrains IDEs"
-  brewBundle "JetBrains IDEs" jetBrainsIdesBrewfile
-}
-
-function macVimBrewfile() {
-  cat <<'EOF'
-cask "macvim-app"
-EOF
-}
-
-function installMacVim() {
-  section "MacVim"
-
-  if ! brewBundle "MacVim" macVimBrewfile; then
-    return 1
-  fi
-
-  placeConfig "vim/.vimrc" "$HOME/.vimrc"
-  placeConfig "vim/.gvimrc" "$HOME/.gvimrc"
 }
 
 function phpBrewfile() {
