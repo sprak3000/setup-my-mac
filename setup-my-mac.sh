@@ -27,7 +27,7 @@ GROUP_LABELS=(
   "JetBrains IDEs: WebStorm, PhpStorm, GoLand, DataGrip"
   "MacVim: MacVim, .vimrc, .gvimrc"
   "Developer tooling: git, gh, jq, vfox, tbls, go-task, revive"
-  "GitHub setup: ~/github.com, git config, email, SSH key"
+  "GitHub setup: git, gh, ~/github.com, git config, email, SSH key"
   "PHP: latest from shivammathur/php"
   "Docker: OrbStack"
   "Gaming: Rosetta, Steam, GOG Galaxy, Battle.net"
@@ -811,11 +811,6 @@ function setUpGitHubSsh() {
   local key
   local output
 
-  if ! isInstalled "gh"; then
-    fail "The SSH steps need gh. Pick Developer tooling too."
-    return 1
-  fi
-
   if ! createDirectory "$HOME/.ssh"; then
     return 1
   fi
@@ -879,11 +874,23 @@ EOT
   ok "Connected to GitHub over SSH"
 }
 
+function gitHubSetupBrewfile() {
+  cat <<'EOF'
+brew "git"
+brew "gh"
+EOF
+}
+
 function setUpGitHub() {
   local gitConfig="$HOME/.config/git/config"
   local email
 
   section "GitHub setup"
+
+  if ! brewBundle "GitHub setup" gitHubSetupBrewfile; then
+    return 1
+  fi
+
   createDirectory "$HOME/github.com"
 
   if ! placeConfig "git/config" "$gitConfig"; then
