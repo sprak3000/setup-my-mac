@@ -577,7 +577,14 @@ function configureDock() {
     removeDockutil=1
   fi
 
-  for app in Messages Mail Maps FaceTime Phone Contacts Reminders Notes TV Keynote Numbers Pages Games; do
+  local apps=(
+    Messages Mail Maps FaceTime Phone Contacts Reminders Notes TV Games
+    Keynote "Keynote Creator Studio"
+    Numbers "Numbers Creator Studio"
+    Pages "Pages Creator Studio"
+  )
+
+  for app in "${apps[@]}"; do
     if dockutil --find "$app" >/dev/null 2>&1; then
       dockutil --remove "$app" --no-restart >/dev/null
       ok "Removed $app from the Dock"
