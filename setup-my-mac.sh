@@ -570,7 +570,12 @@ EOF
 
 function installMenuBarEssentials() {
   section "Menu bar essentials"
-  brewBundle "Menu bar essentials" menuBarEssentialsBrewfile
+
+  if ! brewBundle "Menu bar essentials" menuBarEssentialsBrewfile; then
+    return 1
+  fi
+
+  warn "xbar plugin path is ~/Library/Application Support/xbar/plugins. After opening xbar once, symlink with this command: ln -s ~/Library/\"Application Support\"/xbar/plugins ~/.xbar"
 }
 
 function hammerspoonBrewfile() {
@@ -1040,172 +1045,6 @@ done
 for groupFunction in "${SELECTED_FUNCTIONS[@]}"; do
   "$groupFunction"
 done
-
-# installRosetta
-
-# ### Fonts ###
-
-# foundJetBrainsMonoFont=false
-# for font in ~/Library/Fonts/*JetBrains* /Library/Fonts/*JetBrains*; do
-#   if [[ -e "$font" ]]; then
-#     foundJetBrainsMonoFont=true
-#     break
-#   fi
-# done
-
-# if [[ "$foundJetBrainsMonoFont" == "true" ]]; then
-#   echo "✅ JetBrains Mono fonts already installed! Skipping..."
-# else
-#   echo "🛠  Installing JetBrains Mono font..."
-#   brew install --cask font-jetbrains-mono
-#   echo "✅ JetBrains Mono font installed!"
-# fi
-
-# ### Fish shell ###
-
-# installHomebrewFormula "fish" "fish"
-
-# if [ 1 = "$(grep --count fish /etc/shells)" ]; then
-#   echo "✅ fish is already in list of allowed shells! Skipping..."
-# else
-#   echo "🛠  Adding fish shell to list of allowed shells..."
-#   command -v fish | sudo tee -a /etc/shells
-#   echo "✅ fish shell added to the list of allowed shells!"
-# fi
-
-# if [ 1 = "$(dscl . -read "$userdir" UserShell | grep --count fish)" ]; then
-#   echo "✅ fish is already the default shell! Skipping..."
-# else
-#   chsh -s "$(command -v fish)"
-#   echo "✅ fish is now the default shell!"
-# fi
-
-# downloadFile "$userdir/.config/fish/config.fish" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/private_dot_config/private_fish/config.fish" "fish configuration file"
-
-# if  [[ -d "$userdir/.local/share/omf" ]]; then
-#   echo "✅ oh-my-fish is already installed! Skipping..."
-# else
-#   echo "🛠 Installing oh-my-fish..."
-#   curl -sL https://raw.githubusercontent.com/oh-my-fish/oh-my-fish/master/bin/install > /tmp/omf-install
-#   fish /tmp/omf-install --noninteractive
-#   rm /tmp/omf-install
-#   echo "✅ oh-my-fish installed!"
-# fi
-
-# if [[ -d "$userdir/.local/share/omf/pkg/bass" ]]; then
-#   echo "✅ The oh-my-fish bass package is already installed! Skipping..."
-# else
-#   echo "🛠  Installing oh-my-fish bass package..."
-#   fish --command="omf install bass"
-#   echo "✅ oh-my-fish package bass installed!"
-# fi
-
-# if [[ -d "$userdir/.local/share/omf/themes/gitstatus" ]]; then
-#   echo "✅ The oh-my-fish gitstatus theme is already installed! Skipping..."
-# else
-#   echo "🛠  Installing oh-my-fish gitstatus theme..."
-#   fish --command="omf install gitstatus"
-#   echo "✅ oh-my-fish gitstatus theme installed!"
-# fi
-
-# if fileExists "$userdir/.config/omf/theme" && [[ "$(cat "$userdir/.config/omf/theme")" == "gitstatus" ]]; then
-#   echo "✅ fish theme already set to gitstatus! Skipping..."
-# else
-#   echo "🛠  Setting fish theme to gitstatus..."
-#   fish --command="omf theme gitstatus"
-#   echo "✅ fish theme set to gitstatus!"
-# fi
-
-# ### Terminal & utilities ###
-
-# installHomebrewCask "iTerm2" "iTerm"
-# downloadFile "$userdir/.zprofile" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/dot_zprofile" ".zprofile file"
-# downloadFile "$userdir/.zshrc" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/dot_zshrc" ".zshrc file"
-
-# installHomebrewFormula "autojump" "autojump"
-# installHomebrewFormula "vfox" "vfox"
-# installHomebrewFormula "yt-dlp" "yt-dlp"
-# installHomebrewFormula "jq" "jq"
-# installHomebrewFormula "tbls" "tbls"
-# installHomebrewFormula "go-task" "task"
-# installHomebrewFormula "revive" "revive"
-
-# ### System utilities ###
-
-# installHomebrewCask "jumpcut" "Jumpcut"
-# installHomebrewCask "caffeine" "Caffeine"
-# installHomebrewCask "flux-app" "Flux"
-# installHomebrewCask "veracrypt" "VeraCrypt"
-# #installHomebrewCask "logi-options+" "logioptionsplus"
-
-# installHomebrewCask "xbar" "xbar"
-# #if [[ -d "$userdir/.xbar" ]]; then
-# #  echo "✅ $userdir/.xbar directory already exists! Skipping..."
-# #else
-# #  echo "🛠  Creating $userdir/.xbar directory..."
-# #  ln -s ~/Library/Application\ Support/xbar/plugins ~/.xbar
-# #  echo "✅ $userdir/.xbar directory created!"
-# #fi
-
-# installHomebrewCask "hammerspoon" "Hammerspoon"
-# createDirectory "$userdir/.hammerspoon/Spoons"
-# downloadFile "$userdir/.hammerspoon/init.lua" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/dot_hammerspoon/init.lua" "Hammerspoon configuration file"
-# if [[ -d "$userdir/.hammerspoon/Spoons/ArrangeDesktop.spoon" ]]; then
-#   echo "✅ ArrangeDesktop spoon already installed! Skipping..."
-# else
-#   downloadFile "/tmp/ArrangeDesktop.spoon.zip" "https://github.com/Hammerspoon/Spoons/raw/master/Spoons/ArrangeDesktop.spoon.zip" "ArrangeDesktop spoon archive file"
-#   unzip /tmp/ArrangeDesktop.spoon.zip -d "$userdir/.hammerspoon/Spoons/"
-#   rm /tmp/ArrangeDesktop.spoon.zip
-#   echo "✅ ArrangeDesktop spoon installed!"
-# fi
-
-# ### Web browsers ###
-
-# installHomebrewCask "firefox@developer-edition" "Firefox Developer Edition"
-# installHomebrewCask "google-chrome" "Google Chrome"
-
-# ### Chat clients ###
-
-# installHomebrewCask "slack" "Slack"
-# installHomebrewCask "discord" "Discord"
-# installHomebrewCask "zoom" "zoom.us"
-
-# ### IDEs ###
-
-# installHomebrewCask "webstorm" "WebStorm"
-# installHomebrewCask "phpstorm" "PHPStorm"
-# installHomebrewCask "goland" "GoLand"
-# installHomebrewCask "datagrip" "DataGrip"
-
-# installHomebrewCask "macvim" "MacVim"
-# downloadFile "$userdir/.gvimrc" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/dot_gvimrc" ".gvimrc" ".gvimrc file"
-# downloadFile "$userdir/.vimrc" "https://raw.githubusercontent.com/sprak3000/dotfiles/refs/heads/main/dot_vimrc" ".vimrc" ".vimrc file"
-
-# ### Docker ###
-
-# installHomebrewCask "orbstack" "OrbStack"
-
-# ### PHP ###
-
-# if [[ -d "$(brew --repository)/Library/Taps/shivammathur/homebrew-php" ]]; then
-#   echo "✅ shivammathur/php tap already installed! Skipping..."
-# else
-#   echo "🛠  Installing shivammathur/php tap..."
-#   brew tap shivammathur/php
-#   echo "✅ shivammathur/php installed!"
-# fi
-
-# installHomebrewFormula "shivammathur/php/php@8.5" "PHP"
-
-# ### Gaming ###
-
-# installHomebrewCask "gog-galaxy" "GOG Galaxy"
-# installHomebrewCask "steam" "Steam"
-# installHomebrewCask "battle-net" "Battle.net"
-
-# ### GitHub ###
-
-# createDirectory "$userdir/github.com"
 
 # ### Wallpapers ###
 
