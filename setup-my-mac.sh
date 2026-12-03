@@ -15,6 +15,7 @@ REMOVE_GUM=0
 GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
   "Fonts: JetBrains Mono"
+  "Setup Pictures directories: avatar, wallpaper, meeting-backgrounds"
   "Security essentials: VeraCrypt"
   "Menu bar essentials: Jumpcut, Caffeine, f.lux, xbar, Vorssaint"
   "Hammerspoon: Hammerspoon, init.lua, ArrangeDesktop spoon"
@@ -34,6 +35,7 @@ GROUP_LABELS=(
 GROUP_FUNCTIONS=(
   configureZsh
   installFonts
+  setUpPicturesDirectories
   installSecurityEssentials
   installMenuBarEssentials
   installHammerspoon
@@ -234,18 +236,6 @@ function createDirectory() {
   return 0
 }
 
-function isAppInstalled() {
-  local app_name="$1"
-
-  # Check common application directories
-  if [[ -d "/Applications/${app_name}.app" ]] || [[ -d "$HOME/Applications/${app_name}.app" ]]; then
-    return 0
-  fi
-
-  # Not installed
-  return 1
-}
-
 function fileExists() {
   # File does not exist
   if [[ ! -f "$1" ]]; then
@@ -294,34 +284,6 @@ function installHomebrew() {
   eval "$(/opt/homebrew/bin/brew shellenv)"
 
   return 0
-}
-
-function installHomebrewFormula() {
-  local formula_name="$1"
-  local app_name="$2"
-
-  if isInstalled "${app_name}"; then
-    echo "✅ ${app_name} already installed! Skipping..."
-    return
-  fi
-
-  echo "🛠 Installing ${app_name}..."
-  brew install "${formula_name}"
-  echo "✅ ${app_name} installed!"
-}
-
-function installHomebrewCask() {
-  local cask_name="$1"
-  local app_name="$2"
-
-  if isAppInstalled "${app_name}"; then
-    echo "✅ ${app_name} already installed! Skipping..."
-    return
-  fi
-
-  echo "🛠 Installing ${app_name}..."
-  brew install --cask "${cask_name}"
-  echo "✅ ${app_name} installed!"
 }
 
 function downloadFile() {
@@ -544,6 +506,13 @@ EOF
 function installFonts() {
   section "Fonts"
   brewBundle "Fonts" fontsBrewfile
+}
+
+function setUpPicturesDirectories() {
+  section "Setup Pictures directories"
+  createDirectory "$HOME/Pictures/avatar"
+  createDirectory "$HOME/Pictures/wallpaper"
+  createDirectory "$HOME/Pictures/meeting-backgrounds"
 }
 
 function securityEssentialsBrewfile() {
@@ -977,9 +946,6 @@ function installGaming() {
 
 ### >>> Installation steps <<< ###
 
-whoami=$(whoami)
-userdir="/Users/$whoami"
-
 banner "Set up my Mac" "https://github.com/sprak3000/setup-my-mac" "Installs your selected groups and their configuration"
 
 section "Pre-flight checks"
@@ -1045,10 +1011,6 @@ done
 for groupFunction in "${SELECTED_FUNCTIONS[@]}"; do
   "$groupFunction"
 done
-
-# ### Wallpapers ###
-
-# createDirectory "$userdir/Pictures/wallpaper"
 
 section "Wrapping up"
 removeGum
