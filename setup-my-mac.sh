@@ -913,7 +913,7 @@ function setUpGitHub() {
   if [[ -z "$email" ]]; then
     warn "No git email set. Set it later with: git config --global user.email you@example.com"
   elif ! runStep "Setting the git email" "Set the git email to $email" \
-    git config --file "$gitConfig" user.email "$email"; then
+    git config --global user.email "$email"; then
     return 1
   fi
 
