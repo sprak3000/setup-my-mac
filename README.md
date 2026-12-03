@@ -17,8 +17,7 @@ This is a repeatable and semi-automated process to set up and customize a new Ma
 > [!WARNING]
 > Known issues:
 >
-> - The Battle.net Homebrew cask drops a manual installer on the system. You need to examine the output to find the
-    command to run.
+> - The Battle.net Homebrew cask drops a manual installer on the system. You need to examine the output to find the command to run.
 
 ## Steps
 
