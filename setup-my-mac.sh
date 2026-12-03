@@ -15,7 +15,9 @@ REMOVE_GUM=0
 GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
   "Fonts: JetBrains Mono"
+  "Security essentials: VeraCrypt"
   "Menu bar essentials: Jumpcut, Caffeine, f.lux, xbar, Vorssaint"
+  "Hammerspoon: Hammerspoon, init.lua, ArrangeDesktop spoon"
   "CLI essentials: autojump, yt-dlp"
   "Fish shell: fish (default shell), config.fish, oh-my-fish, gitstatus theme"
   "iTerm2: iTerm2, settings"
@@ -27,11 +29,14 @@ GROUP_LABELS=(
   "GitHub setup: ~/github.com, git config, email, SSH key"
   "PHP: latest from shivammathur/php"
   "Docker: OrbStack"
+  "Gaming: Rosetta, Steam, GOG Galaxy, Battle.net"
 )
 GROUP_FUNCTIONS=(
   configureZsh
   installFonts
+  installSecurityEssentials
   installMenuBarEssentials
+  installHammerspoon
   installCliEssentials
   installFishShell
   installIterm2
@@ -43,6 +48,7 @@ GROUP_FUNCTIONS=(
   setUpGitHub
   installPhp
   installDocker
+  installGaming
 )
 
 # Filled in by chooseGroups
@@ -540,6 +546,18 @@ function installFonts() {
   brewBundle "Fonts" fontsBrewfile
 }
 
+function securityEssentialsBrewfile() {
+  cat <<'EOF'
+cask "veracrypt-fuse-t"
+EOF
+}
+
+function installSecurityEssentials() {
+  section "Security essentials"
+  sudo -v
+  brewBundle "Security essentials" securityEssentialsBrewfile
+}
+
 function menuBarEssentialsBrewfile() {
   cat <<'EOF'
 cask "jumpcut"
@@ -553,6 +571,48 @@ EOF
 function installMenuBarEssentials() {
   section "Menu bar essentials"
   brewBundle "Menu bar essentials" menuBarEssentialsBrewfile
+}
+
+function hammerspoonBrewfile() {
+  cat <<'EOF'
+cask "hammerspoon"
+EOF
+}
+
+function installHammerspoon() {
+  local spoonsFolder="$HOME/.hammerspoon/Spoons"
+  local archive
+
+  section "Hammerspoon"
+
+  if ! brewBundle "Hammerspoon" hammerspoonBrewfile; then
+    return 1
+  fi
+
+  if ! placeConfig "hammerspoon/init.lua" "$HOME/.hammerspoon/init.lua"; then
+    return 1
+  fi
+
+  if [[ -d "$spoonsFolder/ArrangeDesktop.spoon" ]]; then
+    skip "The ArrangeDesktop spoon is already installed"
+  else
+    if ! createDirectory "$spoonsFolder"; then
+      return 1
+    fi
+
+    archive="$(mktemp -d)/ArrangeDesktop.spoon.zip"
+
+    if ! downloadFile "$archive" "https://github.com/Hammerspoon/Spoons/raw/master/Spoons/ArrangeDesktop.spoon.zip" "ArrangeDesktop spoon"; then
+      return 1
+    fi
+
+    if ! runStep "Installing the ArrangeDesktop spoon" "Installed the ArrangeDesktop spoon" \
+      unzip -q "$archive" -d "$spoonsFolder"; then
+      return 1
+    fi
+  fi
+
+  warn "Open Hammerspoon and give it Accessibility access in System Settings > Privacy & Security"
 }
 
 function cliEssentialsBrewfile() {
@@ -889,6 +949,25 @@ EOF
 function installDocker() {
   section "Docker"
   brewBundle "Docker" dockerBrewfile
+}
+
+function gamingBrewfile() {
+  cat <<'EOF'
+cask "steam"
+cask "gog-galaxy"
+cask "battle-net"
+EOF
+}
+
+function installGaming() {
+  section "Gaming"
+  sudo -v
+
+  if ! installRosetta; then
+    return 1
+  fi
+
+  brewBundle "Gaming" gamingBrewfile
 }
 
 ### >>> Installation steps <<< ###
