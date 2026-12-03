@@ -998,22 +998,26 @@ fi
 
 section "Choose what to install"
 
-while true; do
-  chooseGroups
+if [[ ${#GROUP_LABELS[@]} -eq 0 ]]; then
+  skip "No groups defined. Add some to GROUP_LABELS and GROUP_FUNCTIONS."
+else
+  while true; do
+    chooseGroups
 
-  if [[ ${#SELECTED_LABELS[@]} -eq 0 ]]; then
-    skip "No groups selected"
-    break
-  fi
+    if [[ ${#SELECTED_LABELS[@]} -eq 0 ]]; then
+      skip "No groups selected"
+      break
+    fi
 
-  for label in "${SELECTED_LABELS[@]}"; do
-    step "$label"
+    for label in "${SELECTED_LABELS[@]}"; do
+      step "$label"
+    done
+
+    if confirm "Start installing?" no; then
+      break
+    fi
   done
-
-  if confirm "Start installing?" no; then
-    break
-  fi
-done
+fi
 
 for groupFunction in "${SELECTED_FUNCTIONS[@]}"; do
   "$groupFunction"
