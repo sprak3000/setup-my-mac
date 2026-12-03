@@ -1,6 +1,6 @@
 #!/bin/bash
 
-DOTFILES_URL="https://raw.githubusercontent.com/sprak3000/dotfiles/app-layout"
+DOTFILES_URL="https://raw.githubusercontent.com/sprak3000/dotfiles/main"
 
 # Collected during the run for the final summary
 FAILURES=()

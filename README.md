@@ -14,6 +14,11 @@ This is a repeatable and semi-automated process to set up and customize a new Ma
 > - **Latest silicon used:** Apple M4 Max
 > - **Latest macOS version used:** `Tahoe 26.6.2`
 
+> [!WARNING]
+> Known issues:
+>
+> - The GitHub setup group has not been tested yet.
+
 ## Steps
 
 1. Power on the machine and run through the [initial boot up](./INITIAL-BOOT-UP.md) steps.
