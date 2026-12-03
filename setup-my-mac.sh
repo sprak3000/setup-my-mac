@@ -11,6 +11,22 @@ REPLACED=()
 UI_MODE=""
 REMOVE_GUM=0
 
+# Groups to offer: each label goes with the function at the same position
+GROUP_LABELS=(
+  "Configure zsh: .zprofile, .zshrc"
+  "CLI essentials: autojump, yt-dlp"
+  "Developer tooling: jq, vfox, tbls, go-task, revive"
+)
+GROUP_FUNCTIONS=(
+  configureZsh
+  installCliEssentials
+  installDeveloperTooling
+)
+
+# Filled in by chooseGroups
+SELECTED_LABELS=()
+SELECTED_FUNCTIONS=()
+
 for arg in "$@"; do
   case "$arg" in
     --ui)
@@ -361,6 +377,32 @@ function removeGum() {
   fi
 }
 
+function chooseGroups() {
+  local i
+  local picked=""
+
+  SELECTED_LABELS=()
+  SELECTED_FUNCTIONS=()
+
+  if [[ "$UI_MODE" == "ui" ]]; then
+    picked="$(printf '%s\n' "${GROUP_LABELS[@]}" | gum choose --no-limit --header "Pick the groups to install")"
+  fi
+
+  for i in "${!GROUP_LABELS[@]}"; do
+    if [[ "$UI_MODE" == "ui" ]]; then
+      if ! grep -qxF "${GROUP_LABELS[i]}" <<<"$picked"; then
+        continue
+      fi
+      log "  ? Picked ${GROUP_LABELS[i]}"
+    elif ! confirm "Install ${GROUP_LABELS[i]}?" no; then
+      continue
+    fi
+
+    SELECTED_LABELS+=("${GROUP_LABELS[i]}")
+    SELECTED_FUNCTIONS+=("${GROUP_FUNCTIONS[i]}")
+  done
+}
+
 function printSummary() {
   local item
 
@@ -411,6 +453,41 @@ function placeConfig() {
   return 0
 }
 
+### Groups ###
+
+function configureZsh() {
+  section "Configure zsh"
+  placeConfig "zsh/.zprofile" "$HOME/.zprofile"
+  placeConfig "zsh/.zshrc" "$HOME/.zshrc"
+}
+
+function cliEssentialsBrewfile() {
+  cat <<'EOF'
+brew "autojump"
+brew "yt-dlp"
+EOF
+}
+
+function installCliEssentials() {
+  section "CLI essentials"
+  brewBundle "CLI essentials" cliEssentialsBrewfile
+}
+
+function developerToolingBrewfile() {
+  cat <<'EOF'
+brew "jq"
+brew "vfox"
+brew "tbls"
+brew "go-task"
+brew "revive"
+EOF
+}
+
+function installDeveloperTooling() {
+  section "Developer tooling"
+  brewBundle "Developer tooling" developerToolingBrewfile
+}
+
 ### >>> Installation steps <<< ###
 
 whoami=$(whoami)
@@ -453,6 +530,29 @@ if [[ "$UI_MODE" == "ui" ]] && ! isInstalled "gum"; then
     UI_MODE="plain"
   fi
 fi
+
+section "Choose what to install"
+
+while true; do
+  chooseGroups
+
+  if [[ ${#SELECTED_LABELS[@]} -eq 0 ]]; then
+    skip "No groups selected"
+    break
+  fi
+
+  for label in "${SELECTED_LABELS[@]}"; do
+    step "$label"
+  done
+
+  if confirm "Start installing?" no; then
+    break
+  fi
+done
+
+for groupFunction in "${SELECTED_FUNCTIONS[@]}"; do
+  "$groupFunction"
+done
 
 # installRosetta
 
