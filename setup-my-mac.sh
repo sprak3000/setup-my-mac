@@ -16,19 +16,25 @@ GROUP_LABELS=(
   "Configure zsh: .zprofile, .zshrc"
   "CLI essentials: autojump, yt-dlp"
   "Developer tooling: jq, vfox, tbls, go-task, revive"
+  "Fonts: JetBrains Mono"
   "Web browsers: Firefox Developer Edition, Chrome"
   "Chat clients: Slack, Discord"
   "JetBrains IDEs: WebStorm, PhpStorm, GoLand, DataGrip"
   "MacVim: MacVim, .vimrc, .gvimrc"
+  "PHP: latest from shivammathur/php"
+  "Docker: OrbStack"
 )
 GROUP_FUNCTIONS=(
   configureZsh
   installCliEssentials
   installDeveloperTooling
+  installFonts
   installWebBrowsers
   installChatClients
   installJetBrainsIdes
   installMacVim
+  installPhp
+  installDocker
 )
 
 # Filled in by chooseGroups
@@ -521,6 +527,17 @@ function installDeveloperTooling() {
   brewBundle "Developer tooling" developerToolingBrewfile
 }
 
+function fontsBrewfile() {
+  cat <<'EOF'
+cask "font-jetbrains-mono"
+EOF
+}
+
+function installFonts() {
+  section "Fonts"
+  brewBundle "Fonts" fontsBrewfile
+}
+
 function webBrowsersBrewfile() {
   cat <<'EOF'
 cask "firefox@developer-edition"
@@ -574,6 +591,28 @@ function installMacVim() {
 
   placeConfig "vim/.vimrc" "$HOME/.vimrc"
   placeConfig "vim/.gvimrc" "$HOME/.gvimrc"
+}
+
+function phpBrewfile() {
+  cat <<'EOF'
+brew "shivammathur/php/php"
+EOF
+}
+
+function installPhp() {
+  section "PHP"
+  brewBundle "PHP" phpBrewfile
+}
+
+function dockerBrewfile() {
+  cat <<'EOF'
+cask "orbstack"
+EOF
+}
+
+function installDocker() {
+  section "Docker"
+  brewBundle "Docker" dockerBrewfile
 }
 
 ### >>> Installation steps <<< ###
