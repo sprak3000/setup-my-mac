@@ -19,7 +19,7 @@ REMOVE_GUM=0
 GROUP_LABELS=(
   "Computer name: ComputerName, HostName, LocalHostName"
   "Dock: remove default apps, icon size 46, no recent apps"
-  "Finder: hide disks, CDs and servers on the desktop"
+  "Finder: hide disks, CDs, and servers on the desktop"
   "Date & time: 24-hour time, YYYY/M/D dates"
   "Desktop & windows: hide widgets, no drag-to-tile"
   "Configure zsh: .zprofile, .zshrc"
