@@ -1,5 +1,31 @@
 # What I use
 
+### Computer name
+
+This group asks for a name and sets it as the computer name. The network name uses the same name with dashes in place
+of spaces.
+
+### Dock
+
+This group removes the Apple apps I don't use from the Dock, sets the icon size to 46, and turns off suggested and
+recent apps.
+
+|                        Name                       | Description                                             | Installation |
+|:-------------------------------------------------:|---------------------------------------------------------|:------------:|
+| [dockutil](https://github.com/kcrawford/dockutil) | Removes apps from the Dock; uninstalled after the group |   Homebrew   |
+
+### Finder
+
+This group hides hard disks, external disks, CDs, and connected servers on the desktop.
+
+### Date & time
+
+This group turns on 24-hour time and sets the date format to `YYYY/M/D`.
+
+### Desktop & windows
+
+This group hides widgets on the desktop and turns off tiling by dragging windows to the screen edges or the menu bar.
+
 ### zsh configuration
 
 `.zprofile` and `.zshrc` contain my customized settings for the default macOS shell.
@@ -12,7 +38,7 @@
 
 ### Setup Pictures directories
 
-This group creates the `avatar`, `wallpaper` and `meeting-backgrounds` directories in `~/Pictures`. I keep those
+This group creates the `avatar`, `wallpaper`, and `meeting-backgrounds` directories in `~/Pictures`. I keep those
 images in cloud storage, and these directories give them a consistent place on each Mac.
 
 ### Security essentials
@@ -72,7 +98,7 @@ images in cloud storage, and these directories give them a consistent place on e
 |               Name              | Description                 |  Installation |
 |:-------------------------------:|-----------------------------|:-------------:|
 |   [Slack](https://slack.com/)   | Team communication platform | Homebrew Cask |
-| [Discord](https://discord.com/) | Voice, video and text chat  | Homebrew Cask |
+| [Discord](https://discord.com/) | Voice, video, and text chat | Homebrew Cask |
 
 ### JetBrains IDEs
 

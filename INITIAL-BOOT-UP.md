@@ -30,22 +30,7 @@
 ## First login
 
 - Allow calendar to use location.
-- **Remove from dock:**
-    - Messages
-    - Mail
-    - Maps
-    - Facetime
-    - Phone
-    - Contacts
-    - Reminders
-    - Notes
-    - Apple TV
-    - Keynote
-    - Numbers
-    - Pages
-    - Games
 - **Configure `Finder`:**
-    - `General > Show these items on desktop`: Disable external disks and CDs, etc.
     - **Disable in `Sidebar`:**
         - Recents
         - Shared

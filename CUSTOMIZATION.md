@@ -18,7 +18,7 @@ cp template.sh setup-my-mac.sh
 ```
 
 In `setup-my-mac.sh`, replace the placeholders in `DOTFILES_URL` and in the `banner` line with your own GitHub
-username, repo name and branch.
+username, repo name, and branch.
 
 ## 2. Run it with no groups
 
